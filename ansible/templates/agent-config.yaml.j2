@@ -1,0 +1,8 @@
+# Managed by Ansible
+server: https://{{ k3s_server_ip }}:6443
+token: {{ hostvars[groups['k3s_server'][0]].k3s_token_file.content | b64decode | trim }}
+node-ip: {{ node_ip }}
+flannel-iface: {{ lab_network_card.stdout.split()[1] }}
+kubelet-arg:
+  - image-gc-high-threshold={{ image_gc_high_percent }}
+  - image-gc-low-threshold={{ image_gc_low_percent }}

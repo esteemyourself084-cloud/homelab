@@ -1,0 +1,170 @@
+---
+- name: Prepare both VMs
+  hosts: all
+  become: true
+  tasks:
+    - name: Allow SSH logins with keys only
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/10-homelab.conf
+        content: |
+          PasswordAuthentication no
+          PermitRootLogin no
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart ssh
+
+    - name: Create the journald settings folder
+      ansible.builtin.file:
+        path: /etc/systemd/journald.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Limit how much disk the system logs can use
+      ansible.builtin.copy:
+        dest: /etc/systemd/journald.conf.d/homelab.conf
+        content: |
+          [Journal]
+          SystemMaxUse=200M
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart journald
+
+    - name: Find the network card on the lab network
+      ansible.builtin.command: "ip -o -4 addr show to {{ node_ip }}"
+      register: lab_network_card
+      changed_when: false
+      failed_when: lab_network_card.stdout | length == 0
+
+    - name: Create the k3s settings folder
+      ansible.builtin.file:
+        path: /etc/rancher/k3s
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Download the k3s installer
+      ansible.builtin.get_url:
+        url: https://get.k3s.io
+        dest: /usr/local/sbin/install-k3s.sh
+        owner: root
+        group: root
+        mode: "0700"
+
+  handlers:
+    - name: Restart ssh
+      ansible.builtin.systemd_service:
+        name: ssh
+        state: restarted
+
+    - name: Restart journald
+      ansible.builtin.systemd_service:
+        name: systemd-journald
+        state: restarted
+
+- name: Install the k3s server
+  hosts: k3s_server
+  become: true
+  tasks:
+    - name: Write the server settings
+      ansible.builtin.template:
+        src: server-config.yaml.j2
+        dest: /etc/rancher/k3s/config.yaml
+        owner: root
+        group: root
+        mode: "0600"
+      notify: Restart k3s
+
+    - name: Install k3s
+      ansible.builtin.command: /usr/local/sbin/install-k3s.sh server
+      args:
+        creates: /etc/systemd/system/k3s.service
+      environment:
+        INSTALL_K3S_VERSION: "{{ k3s_version }}"
+
+    - name: Read the token that lets lab-2 join
+      ansible.builtin.slurp:
+        src: /var/lib/rancher/k3s/server/node-token
+      register: k3s_token_file
+      no_log: true
+
+    - name: Create the kubectl settings folder
+      ansible.builtin.file:
+        path: /home/vagrant/.kube
+        state: directory
+        owner: vagrant
+        group: vagrant
+        mode: "0700"
+
+    - name: Give the vagrant user access to the cluster
+      ansible.builtin.copy:
+        src: /etc/rancher/k3s/k3s.yaml
+        dest: /home/vagrant/.kube/config
+        remote_src: true
+        owner: vagrant
+        group: vagrant
+        mode: "0600"
+
+    - name: Point kubectl at that file
+      ansible.builtin.copy:
+        dest: /etc/profile.d/homelab-kubectl.sh
+        content: |
+          export KUBECONFIG="$HOME/.kube/config"
+        owner: root
+        group: root
+        mode: "0644"
+
+  handlers:
+    - name: Restart k3s
+      ansible.builtin.systemd_service:
+        name: k3s
+        state: restarted
+
+- name: Join the k3s agent
+  hosts: k3s_agent
+  become: true
+  tasks:
+    - name: Write the agent settings
+      ansible.builtin.template:
+        src: agent-config.yaml.j2
+        dest: /etc/rancher/k3s/config.yaml
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+      notify: Restart k3s agent
+
+    - name: Install k3s
+      ansible.builtin.command: /usr/local/sbin/install-k3s.sh agent
+      args:
+        creates: /etc/systemd/system/k3s-agent.service
+      environment:
+        INSTALL_K3S_VERSION: "{{ k3s_version }}"
+
+  handlers:
+    - name: Restart k3s agent
+      ansible.builtin.systemd_service:
+        name: k3s-agent
+        state: restarted
+
+- name: Check the cluster
+  hosts: k3s_server
+  become: true
+  tasks:
+    - name: Wait until both nodes are ready
+      ansible.builtin.command: k3s kubectl get nodes --no-headers
+      register: cluster_nodes
+      changed_when: false
+      until: >-
+        cluster_nodes.stdout_lines | default([])
+        | select('search', '\sReady\s') | length == groups['all'] | length
+      retries: 30
+      delay: 10
+
+    - name: Show the nodes
+      ansible.builtin.debug:
+        var: cluster_nodes.stdout_lines

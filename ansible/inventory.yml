@@ -1,0 +1,20 @@
+---
+all:
+  children:
+    k3s_server:
+      hosts:
+        lab-1:
+          ansible_connection: local
+          node_ip: 192.168.56.11
+    k3s_agent:
+      hosts:
+        lab-2:
+          ansible_host: 192.168.56.12
+          node_ip: 192.168.56.12
+          ansible_user: vagrant
+          ansible_ssh_private_key_file: /home/vagrant/.ssh/lab-2
+          # The VMs are rebuilt often, so their host keys keep changing.
+          # Do not copy this setting to real servers.
+          ansible_ssh_common_args: >-
+            -o StrictHostKeyChecking=no
+            -o UserKnownHostsFile=/dev/null

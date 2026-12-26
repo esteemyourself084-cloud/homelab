@@ -1,0 +1,3 @@
+# Holds the private keys for the VMs
+.vagrant/
+*.log

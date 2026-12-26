@@ -1,0 +1,12 @@
+# Managed by Ansible
+node-ip: {{ node_ip }}
+advertise-address: {{ node_ip }}
+# Vagrant gives both VMs the same address on their first network card,
+# so cluster traffic must use the second one.
+flannel-iface: {{ lab_network_card.stdout.split()[1] }}
+# Turned off to save memory. The lab uses port forwarding for now.
+disable:
+  - traefik
+kubelet-arg:
+  - image-gc-high-threshold={{ image_gc_high_percent }}
+  - image-gc-low-threshold={{ image_gc_low_percent }}
