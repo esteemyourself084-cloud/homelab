@@ -8,7 +8,7 @@
     - name: Install nginx
       apt:
         name: nginx
-        state: latest
+        state: present
         update_cache: yes
 
 
@@ -24,14 +24,14 @@
         owner: root
         group: root
         mode: '0644'
-        notify: Reload nginx
+    notify: Reload nginx
 
     - name: Enable website configuration
       file:
         src: /etc/nginx/sites-available/static-site-config
         dest: /etc/nginx/sites-enabled/static-site-config
         state: link
-        notify: Reload nginx
+    notify: Reload nginx
 
     - name: Ensure nginx is running
       systemd:
@@ -44,13 +44,13 @@
         state: present
  
 
-    - name: Unarchive a file that needs to be downloaded (added in 2.0)
+    - name: Download and unzip website link
       unarchive:
         src: https://preview.colorlib.com/downloads/free/constructo.zip
         dest: /tmp/
         remote_src: yes
 
-    - name: Copy a file
+    - name: Copy website to correct folder
       copy:
         src: /tmp/constructo/
         dest: /var/www/html/
@@ -58,8 +58,8 @@
 
         
 
-   handlers:
-     - name: Reload nginx 
-       systemd:
-         name: nginx
-         state: reloaded
+  handlers:
+    - name: Reload nginx 
+      systemd:
+        name: nginx
+        state: reloaded
