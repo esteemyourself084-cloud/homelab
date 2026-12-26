@@ -24,14 +24,14 @@
         owner: root
         group: root
         mode: '0644'
-    notify: Reload nginx
+      notify: Reload nginx
 
     - name: Enable website configuration
       file:
         src: /etc/nginx/sites-available/static-site-config
         dest: /etc/nginx/sites-enabled/static-site-config
         state: link
-    notify: Reload nginx
+      notify: Reload nginx
 
     - name: Ensure nginx is running
       systemd:
