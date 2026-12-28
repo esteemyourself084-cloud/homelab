@@ -1,0 +1,8 @@
+---
+- name: Set up the job tracker database
+  hosts: lab-2
+  become: true
+  vars_files:
+    - vault.yml  
+  roles:
+    - database

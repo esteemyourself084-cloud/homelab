@@ -1,0 +1,58 @@
+---
+- name: Install prerequisite packages
+  ansible.builtin.apt:
+    name:
+      - python3-debian
+      - python3-psycopg2
+      - acl
+    state: present
+    update_cache: true
+
+- name: Add the PostgreSQL apt repository
+  ansible.builtin.deb822_repository:
+    name: pgdg
+    types: deb
+    uris: https://apt.postgresql.org/pub/repos/apt
+    suites: "{{ ansible_distribution_release }}-pgdg"
+    components: main
+    signed_by: https://www.postgresql.org/media/keys/ACCC4CF8.asc
+    state: present
+
+- name: Install PostgreSQL
+  ansible.builtin.apt:
+    name: "postgresql-{{ postgresql_version }}"
+    state: present
+    update_cache: true
+
+- name: Start PostgreSQL and enable it at boot
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: true
+
+- name: Create the application user
+  community.postgresql.postgresql_user:
+    name: jobtracker
+    password: "{{ vault_db_password }}"
+  become: true
+  become_user: postgres
+- name: Create the application database
+  community.postgresql.postgresql_db:
+    name: jobtracker
+    owner: jobtracker
+  become: true
+  become_user: postgres
+- name: Listen on the network
+  ansible.builtin.copy:
+    dest: "/etc/postgresql/{{ postgresql_version }}/main/conf.d/network.conf"
+    content: "listen_addresses = '*'\n"
+    owner: postgres
+    group: postgres
+    mode: "0644"
+  notify: Restart PostgreSQL
+
+- name: Allow the app to connect from lab-1 only
+  ansible.builtin.lineinfile:
+    path: "/etc/postgresql/{{ postgresql_version }}/main/pg_hba.conf"
+    line: "host jobtracker jobtracker 192.168.56.11/32 scram-sha-256"
+  notify: Restart postgresql

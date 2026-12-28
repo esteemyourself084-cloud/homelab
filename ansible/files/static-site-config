@@ -1,3 +1,4 @@
+# Managed by Ansible  
 server {
     listen 80;
     server_name lab-2;

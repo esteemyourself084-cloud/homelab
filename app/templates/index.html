@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job tracker</title>
+  <style>
+    /* Colours: change them here and the whole page follows */
+    :root {
+      color-scheme: light dark;
+      --page: #f3f5f4;
+      --card: #ffffff;
+      --text: #1b2522;
+      --muted: #5c6a65;
+      --line: #dce2df;
+      --accent: #0b6b57;
+      --accent-text: #ffffff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #131917;
+        --card: #1c2421;
+        --text: #e8eeeb;
+        --muted: #9daba6;
+        --line: #35403c;
+        --accent: #63cdb3;
+        --accent-text: #10201b;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--text);
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+    main { max-width: 860px; margin: 0 auto; padding: 40px 16px; }
+    h1 { margin: 0; font-size: 30px; line-height: 1.2; }
+    .count { margin: 4px 0 24px; color: var(--muted); }
+
+    /* Form */
+    form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 28px; }
+    label { flex: 1 1 200px; font-size: 14px; font-weight: 600; }
+    input {
+      display: block;
+      width: 100%;
+      height: 44px;
+      margin-top: 4px;
+      padding: 0 12px;
+      border: 1px solid var(--muted);
+      border-radius: 6px;
+      background: var(--card);
+      color: var(--text);
+      font: inherit;
+      font-weight: 400;
+    }
+    button {
+      height: 44px;
+      padding: 0 20px;
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.1); }
+    input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+    /* Table */
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px 16px; text-align: left; overflow-wrap: anywhere; }
+    th { color: var(--muted); font-size: 14px; font-weight: 600; }
+    td { border-top: 1px solid var(--line); }
+    .company { font-weight: 600; }
+    .date { white-space: nowrap; color: var(--muted); }
+    .empty { margin: 0; padding: 40px 16px; text-align: center; color: var(--muted); }
+
+    /* Status labels: one colour for each status */
+    .status { padding: 3px 10px; border-radius: 6px; font-size: 14px; font-weight: 600; white-space: nowrap; background: #e3e7e5; color: #37423e; }
+    .status-applied { background: #d9e8fb; color: #174a86; }
+    .status-interview { background: #fbe8bd; color: #6b4700; }
+    .status-offer { background: #cdeed8; color: #14572e; }
+    .status-rejected { background: #f8dcd9; color: #8a251c; }
+
+    /* Phones: put the date and status under the company instead of side by side */
+    @media (max-width: 560px) {
+      button { width: 100%; }
+      thead { display: none; }
+      tr { display: block; padding: 12px 16px; }
+      tr + tr { border-top: 1px solid var(--line); }
+      td { display: block; padding: 2px 0; border: 0; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Job tracker</h1>
+  <p class="count">{{ jobs|length }} application{{ '' if jobs|length == 1 else 's' }}</p>
+
+  <form method="post" action="/add">
+    <label>Company <input name="company" required></label>
+    <label>Role <input name="role" required></label>
+    <button>Add job</button>
+  </form>
+
+  <div class="card">
+    {% if jobs %}
+    <table>
+      <thead>
+        <tr><th>Company</th><th>Role</th><th>Status</th><th>Applied</th></tr>
+      </thead>
+      <tbody>
+        {% for job in jobs %}
+        <tr>
+          <td class="company">{{ job.company }}</td>
+          <td>{{ job.role }}</td>
+          <td><span class="status status-{{ job.status|lower }}">{{ job.status|capitalize }}</span></td>
+          <td class="date">{{ job.applied_on }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No jobs yet. Add your first one above.</p>
+    {% endif %}
+  </div>
+</main>
+</body>
+</html>
