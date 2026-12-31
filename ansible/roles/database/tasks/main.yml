@@ -42,6 +42,14 @@
     owner: jobtracker
   become: true
   become_user: postgres
+- name: Create the applications table
+  community.postgresql.postgresql_query:
+    login_db: jobtracker
+    query: "{{ lookup('file', playbook_dir + '/../app/schema.sql') }}"
+    session_role: jobtracker
+  become: true
+  become_user: postgres
+  changed_when: false
 - name: Listen on the network
   ansible.builtin.copy:
     dest: "/etc/postgresql/{{ postgresql_version }}/main/conf.d/network.conf"
