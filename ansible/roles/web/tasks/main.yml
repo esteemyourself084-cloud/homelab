@@ -1,0 +1,34 @@
+- name: Install nginx
+  apt:
+    name: nginx
+    state: present
+    update_cache: yes
+
+
+- name: Remove default nginx configuration
+  file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+
+- name: Add nginx configuration
+  copy:
+    src: jobtracker.conf
+    dest: /etc/nginx/sites-available/
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload nginx
+
+- name: Enable website configuration
+  file:
+    src: /etc/nginx/sites-available/jobtracker.conf
+    dest: /etc/nginx/sites-enabled/jobtracker.conf
+    state: link
+  notify: Reload nginx
+
+- name: Ensure nginx is running
+  systemd:
+    name: nginx
+    state: started
+    enabled: yes
+

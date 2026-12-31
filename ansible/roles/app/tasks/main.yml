@@ -1,0 +1,49 @@
+---
+- name: Install venv support
+  ansible.builtin.apt:
+    name: python3-venv
+    state: present
+    update_cache: true
+
+- name: Create a user to run the app
+  ansible.builtin.user:
+    name: jobtracker
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+
+- name: Copy the app code
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../app/"
+    dest: /opt/jobtracker/
+    mode: "0644"
+    directory_mode: "0755"
+
+- name: Install the Python packages
+  ansible.builtin.pip:
+    requirements: /opt/jobtracker/requirements.txt
+    virtualenv: /opt/jobtracker-venv
+    virtualenv_command: python3 -m venv
+- name: Save the database password for the app
+  ansible.builtin.copy:
+    dest: /etc/jobtracker.env
+    content: "DB_PASSWORD={{ vault_db_password }}\n"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart job tracker
+
+- name: Install the service file
+  ansible.builtin.copy:
+    src: jobtracker.service
+    dest: /etc/systemd/system/jobtracker.service
+    mode: "0644"
+  notify: Restart job tracker
+
+- name: Start the app and enable it at boot
+  ansible.builtin.systemd_service:
+    name: jobtracker
+    state: started
+    enabled: true
+    daemon_reload: true

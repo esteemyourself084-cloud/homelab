@@ -1,0 +1,14 @@
+[Unit]
+Description=Job tracker
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=jobtracker
+WorkingDirectory=/opt/jobtracker
+EnvironmentFile=/etc/jobtracker.env
+ExecStart=/opt/jobtracker-venv/bin/gunicorn --bind 127.0.0.1:5000 app:app
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

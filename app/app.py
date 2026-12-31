@@ -46,7 +46,15 @@ def about():
 def list_applications():
     with get_db() as conn:
         return conn.execute("SELECT * FROM applications ORDER BY id").fetchall()
-
+@app.route("/status/<int:job_id>", methods=["POST"]
+           )
+def change_status(job_id):
+    with get_db() as conn:
+        conn.execute(
+            "UPDATE applications SET status = %s WHERE id = %s",
+            (request.form["status"], job_id),
+        )
+    return redirect("/")
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)

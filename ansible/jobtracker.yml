@@ -6,3 +6,12 @@
     - vault.yml  
   roles:
     - database
+
+- name: Set up the app and connect it to database 
+  hosts: lab-1
+  become: true
+  vars_files:
+    - vault.yml
+  roles:
+    - app
+    - web  

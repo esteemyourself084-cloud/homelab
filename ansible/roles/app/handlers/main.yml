@@ -1,0 +1,6 @@
+- name: Restart job tracker
+  systemd_service: 
+    name: jobtracker
+    state: restarted
+    enabled: true
+    daemon_reload: true  
